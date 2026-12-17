@@ -121,6 +121,15 @@ To use PostgreSQL locally, set `JDBC_DATABASE_URL`, `DATABASE_USERNAME` and `DAT
 
 ## Tests
 
+Run frontend API response and retry tests from the repository root:
+
+```sh
+npm --prefix frontend test -- --watchAll=false --runInBand
+```
+
+These checks cover unreadable responses, timeouts, session recovery and keeping
+the same submission key when retrying a booking. They run in CI without a server.
+
 Run backend tests from `ops-service`:
 
 ```sh
