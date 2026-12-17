@@ -18,14 +18,26 @@ export async function api(path, { method = "GET", body, key } = {}) {
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch((error) => {
+      // A timeout can occur after headers arrive, while the body is streaming.
+      if (error.name === "AbortError") throw error;
+      return null;
+    });
     if (!response.ok) {
       const error = new Error(
-        data.message ||
-          "The operations service is unavailable. Please try again.",
+        typeof data?.message === "string" && data.message
+          ? data.message
+          : "The operations service is unavailable. Please try again.",
       );
       error.status = response.status;
       throw error;
+    }
+    // Every operations endpoint returns a JSON object. Never turn an unreadable
+    // successful response into a saved booking; keep the form open for a retry.
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error(
+        "The service response could not be read. Your changes may already be saved; retry safely.",
+      );
     }
     if (data.csrf) csrf = data.csrf;
     return data;
